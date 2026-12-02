@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store Management System</title>
+  <link rel="icon" href="/media/favicon.ico" type="image/x-icon" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="text-slate-900 min-h-screen">
+  <div id="bgFX" aria-hidden="true">
+    <div class="bg-blob blob-a" data-depth="0.02"></div>
+    <div class="bg-blob blob-b" data-depth="0.035"></div>
+    <div class="bg-blob blob-c" data-depth="0.015"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-noise"></div>
+  </div>
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-lg px-4 py-3 text-sm shadow-lg"></div>
+
+  <!-- Auth View -->
+  <main id="authView" class="min-h-screen flex items-center justify-center p-6">
+    <div class="w-full max-w-md auth-card rounded-[24px] p-6">
+      <div class="mb-6 brand-lockup">
+        <img src="/logo-128.png" alt="Store Management System logo" class="brand-logo" width="56" height="56" />
+        <div>
+          <p class="text-xs uppercase tracking-wide text-slate-500">PostgreSQL · Express · REST API</p>
+          <h1 class="text-2xl font-bold mt-1">Store Management System</h1>
+          <p class="text-sm text-slate-500 mt-1">Inventory Control and Audit Trail</p>
+        </div>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <button id="showLoginBtn" class="tab-btn active flex-1">Sign in</button>
+        <button id="showRegisterBtn" class="tab-btn flex-1">Register</button>
+      </div>
+
+      <form id="loginForm" class="space-y-3">
+        <label class="block text-sm">Email <input id="loginEmail" type="email" class="input" value="admin@gmail.com" required /></label>
+        <label class="block text-sm">Password
+          <div class="password-wrap">
+            <input id="loginPassword" type="password" class="input pr-12" value="admin123" required />
+            <button type="button" class="password-toggle" data-target="loginPassword" aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <button type="submit" class="btn-primary w-full">Sign in</button>
+      </form>
+
+      <form id="registerForm" class="space-y-3 hidden">
+        <label class="block text-sm">Name <input id="registerName" class="input" required /></label>
+        <label class="block text-sm">Email <input id="registerEmail" type="email" class="input" required /></label>
+        <label class="block text-sm">Password
+          <div class="password-wrap">
+            <input id="registerPassword" type="password" class="input pr-12" minlength="3" required />
+            <button type="button" class="password-toggle" data-target="registerPassword" aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <button type="submit" class="btn-primary w-full">Create account</button>
+        <p class="text-xs text-slate-500">Public registration creates a regular user account.</p>
+      </form>
+    </div>
+  </main>
+
+  <!-- App View -->
+  <div id="appView" class="hidden">
+    <header class="glass-header">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="brand-lockup">
+          <img src="/logo-128.png" alt="" class="brand-logo brand-logo-sm" width="40" height="40" />
+          <div>
+            <h1 class="font-bold text-lg">Store Management System</h1>
+            <p id="userBadge" class="text-xs text-slate-500"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 nav-tabs-wrap" id="navTabs">
+          <span id="navIndicator" class="nav-indicator" aria-hidden="true"></span>
+          <button data-tab="users" class="nav-tab admin-only">Users</button>
+          <button data-tab="products" class="nav-tab">Products</button>
+          <button data-tab="orders" class="nav-tab">Orders</button>
+          <button data-tab="customers" class="nav-tab admin-only">Customers</button>
+          <button data-tab="dashboard" class="nav-tab admin-only">Dashboard & Reports</button>
+          <button data-tab="audit" class="nav-tab admin-only">Audit</button>
+          <button id="themeToggleBtn" class="btn-secondary" type="button" aria-label="Switch to dark mode">Dark</button>
+          <button id="logoutBtn" class="btn-secondary">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 space-y-4">
+      <!-- Users -->
+      <section id="tab-users" class="tab-panel hidden">
+        <div class="panel">
+          <div class="panel-header"><h2>Users</h2><button id="refreshUsersBtn" class="btn-secondary">Refresh</button></div>
+          <form id="userForm" class="grid md:grid-cols-5 gap-2 mb-4">
+            <input id="userName" class="input" placeholder="Name" required />
+            <input id="userEmail" class="input" placeholder="Email" type="email" required />
+            <div class="password-wrap">
+              <input id="userPassword" class="input pr-12" placeholder="Password" type="password" />
+              <button type="button" class="password-toggle" data-target="userPassword" aria-label="Show password">Show</button>
+            </div>
+            <select id="userRole" class="input"><option value="user">user</option><option value="admin">admin</option></select>
+            <button class="btn-primary" type="submit">Add User</button>
+          </form>
+          <div class="overflow-auto"><table class="table" id="usersTable"></table></div>
+        </div>
+      </section>
+
+      <!-- Products -->
+      <section id="tab-products" class="tab-panel hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Products</h2>
+            <div class="flex gap-2">
+              <input id="productCategoryFilter" class="input !w-48" placeholder="Category filter" />
+              <button id="filterProductsBtn" class="btn-secondary">Filter</button>
+              <button id="refreshProductsBtn" class="btn-secondary">Refresh</button>
+            </div>
+          </div>
+          <form id="productForm" class="grid md:grid-cols-6 gap-2 mb-4 admin-only">
+            <input id="productName" class="input" placeholder="Name" required />
+            <input id="productPrice" class="input" placeholder="Price" type="number" step="0.01" min="0" required />
+            <input id="productStock" class="input" placeholder="Stock" type="number" min="0" value="0" />
+            <input id="productReorder" class="input" placeholder="Reorder level" type="number" min="0" value="10" />
+            <input id="productCategory" class="input" placeholder="Category (metadata)" />
+            <button class="btn-primary" type="submit">Add Product</button>
+          </form>
+          <div class="overflow-auto"><table class="table" id="productsTable"></table></div>
+        </div>
+      </section>
+
+      <!-- Orders -->
+      <section id="tab-orders" class="tab-panel hidden space-y-4">
+        <!-- Storefront (regular users) -->
+        <div id="storefront" class="user-only">
+          <div class="storefront-hero glass">
+            <div class="storefront-copy">
+              <p class="storefront-eyebrow">Tech Shop · Order online</p>
+              <h2>Gear up for your next build</h2>
+              <p class="text-sm text-slate-600">Browse the catalog, pick your quantity, and check out in a tap.</p>
+            </div>
+            <div class="storefront-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+              </svg>
+              <input id="storeSearch" class="input" type="search" placeholder="Search laptops, mice, storage..." aria-label="Search products" />
+            </div>
+          </div>
+          <div id="storeCategories" class="store-categories" aria-label="Product categories"></div>
+          <div id="productGrid" class="product-grid" aria-live="polite"></div>
+        </div>
+
+        <!-- Order history (regular users) -->
+        <div class="panel user-only">
+          <div class="panel-header"><h2>My Orders</h2><button id="refreshMyOrdersBtn" class="btn-secondary">Refresh</button></div>
+          <div id="myOrdersList" class="order-list"></div>
+        </div>
+
+        <!-- Admin order management -->
+        <div class="panel admin-only">
+          <div class="panel-header"><h2>Orders</h2><button id="refreshOrdersBtn" class="btn-secondary">Refresh</button></div>
+          <div class="overflow-auto"><table class="table" id="ordersTable"></table></div>
+        </div>
+      </section>
+
+      <!-- Customers -->
+      <section id="tab-customers" class="tab-panel hidden">
+        <div class="panel">
+          <div class="panel-header"><h2>Customers</h2><button id="refreshCustomersBtn" class="btn-secondary">Refresh</button></div>
+          <form id="customerForm" class="grid md:grid-cols-5 gap-2 mb-4">
+            <input id="customerName" class="input" placeholder="Name" required />
+            <input id="customerEmail" class="input" placeholder="Email" type="email" required />
+            <input id="customerPhone" class="input" placeholder="Phone" />
+            <input id="customerAddress" class="input" placeholder="Address" />
+            <button class="btn-primary" type="submit">Add Customer</button>
+          </form>
+          <div class="overflow-auto"><table class="table" id="customersTable"></table></div>
+        </div>
+      </section>
+
+      <!-- Dashboard & Reports -->
+      <section id="tab-dashboard" class="tab-panel hidden space-y-4">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="dashboardCards"></div>
+        <div class="panel">
+          <div class="panel-header"><h2>Sales Report (fn_sales_report)</h2></div>
+          <form id="salesReportForm" class="flex flex-wrap gap-2 mb-3">
+            <input id="reportFrom" type="date" class="input !w-auto" value="2026-11-01" required />
+            <input id="reportTo" type="date" class="input !w-auto" value="2026-11-30" required />
+            <button class="btn-primary" type="submit">Run</button>
+          </form>
+          <div class="overflow-auto"><table class="table" id="salesReportTable"></table></div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="panel">
+            <div class="panel-header"><h2>Sales by Product (vw_sales_summary)</h2></div>
+            <div class="overflow-auto"><table class="table" id="productSalesTable"></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h2>Low-stock Alerts (vw_low_stock)</h2></div>
+            <div class="overflow-auto"><table class="table" id="lowStockTable"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Audit -->
+      <section id="tab-audit" class="tab-panel hidden space-y-4">
+        <div class="panel">
+          <div class="panel-header"><h2>Audit Trail (vw_audit_trail)</h2></div>
+          <form id="auditFilterForm" class="flex flex-wrap gap-2 mb-3">
+            <select id="auditTable" class="input !w-auto"><option value="">All tables</option><option>users</option><option>products</option><option>customers</option><option>orders</option></select>
+            <select id="auditAction" class="input !w-auto"><option value="">All actions</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select>
+            <button class="btn-primary" type="submit">Filter</button>
+          </form>
+          <div class="overflow-auto"><table class="table" id="auditTableEl"></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2>Stock Movements (stock_movements)</h2></div>
+          <div class="overflow-auto"><table class="table" id="stockMovementsTable"></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle" class="text-lg font-semibold mb-2"></h3>
+      <p id="modalMessage" class="text-sm text-slate-600 mb-3"></p>
+      <input id="modalInput" class="input mb-4 hidden" />
+      <div class="flex justify-end gap-2">
+        <button id="modalCancel" type="button" class="btn-secondary">Cancel</button>
+        <button id="modalOk" type="button" class="btn-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="checkoutOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal-card glass checkout-card">
+      <div class="panel-header">
+        <h3 id="checkoutTitle" class="text-lg font-semibold">Checkout</h3>
+        <button id="checkoutClose" type="button" class="btn-secondary !px-2 !py-1" aria-label="Close checkout">✕</button>
+      </div>
+
+      <div class="checkout-product">
+        <div id="checkoutArt" class="checkout-art"></div>
+        <div class="min-w-0">
+          <p id="checkoutName" class="font-semibold"></p>
+          <p id="checkoutUnit" class="text-sm text-slate-500"></p>
+          <p id="checkoutStock" class="text-xs text-slate-500"></p>
+        </div>
+      </div>
+
+      <div class="checkout-row">
+        <span class="text-sm font-medium">Quantity</span>
+        <div class="qty-stepper" id="checkoutQty">
+          <button type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+          <span id="checkoutQtyValue">1</span>
+          <button type="button" data-step="1" aria-label="Increase quantity">+</button>
+        </div>
+      </div>
+
+      <div class="checkout-row checkout-pay">
+        <span class="text-sm font-medium">Payment</span>
+        <div class="pay-options" id="checkoutPay">
+          <button type="button" data-pay="cash" class="pay-option active">Cash</button>
+          <button type="button" data-pay="gcash" class="pay-option">GCash</button>
+          <button type="button" data-pay="paymaya" class="pay-option">PayMaya</button>
+        </div>
+      </div>
+
+      <div class="checkout-summary">
+        <span class="text-sm text-slate-600">Total</span>
+        <strong id="checkoutTotal">₱ 0.00</strong>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-4">
+        <button id="checkoutCancel" type="button" class="btn-secondary">Cancel</button>
+        <button id="checkoutConfirm" type="button" class="btn-primary">Confirm order</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loadingOverlay" class="loading-overlay hidden" aria-live="polite" aria-busy="true">
+    <div class="loading-card glass">
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <div id="loadingSuccess" class="loading-success hidden" aria-hidden="true">
+        <svg viewBox="0 0 52 52" width="52" height="52">
+          <circle class="loading-success-ring" cx="26" cy="26" r="24" fill="none" />
+          <path class="loading-success-check" fill="none" d="M14 27 l8 8 l16 -17" />
+        </svg>
+      </div>
+      <p id="loadingText" class="text-sm font-medium text-slate-700 mt-3">Loading...</p>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>

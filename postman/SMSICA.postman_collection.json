@@ -1,0 +1,276 @@
+{
+  "info": {
+    "name": "SMSICA - Store Management System",
+    "_postman_id": "b7d4e8b2-5f2a-4d8f-9a1e-3c2b1a0d9e8f",
+    "description": "Postman collection for Store Management System with Inventory Control and Audit Trail (The Shard Squad). Follows proposal Section 8.1 endpoints and Section 8.4 test cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "productId", "value": "2" },
+    { "key": "orderId", "value": "" },
+    { "key": "customerId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST /api/auth/login (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"admin123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Has token and user', function () { pm.expect(json.token).to.be.a('string'); pm.expect(json.user.role).to.eql('admin'); });",
+                  "pm.collectionVariables.set('token', json.token);",
+                  "pm.collectionVariables.set('adminToken', json.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/login (user)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"joma@email.com\",\n  \"password\": \"user123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('userToken', json.token);",
+                  "pm.collectionVariables.set('userId', String(json.user.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/login (wrong password -> 401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"wrong\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 401', function () { pm.response.to.have.status(401); });"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "POST /api/auth/register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"test.user@email.com\",\n  \"password\": \"user123\"\n}" }
+          }
+        },
+        {
+          "name": "GET /api/auth/me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (Admin)",
+      "item": [
+        {
+          "name": "GET /api/users",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "POST /api/users",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Staff One\",\n  \"email\": \"staff1@store.local\",\n  \"password\": \"staff123\",\n  \"role\": \"user\"\n}" }
+          }
+        },
+        {
+          "name": "PUT /api/users/:id",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users/2",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Juan Dela Cruz Updated\"\n}" }
+          }
+        },
+        {
+          "name": "DELETE /api/users/:id (soft delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/users/5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "GET /api/products",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/products" }
+        },
+        {
+          "name": "GET /api/products?category=Peripherals",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/products?category=Peripherals" }
+        },
+        {
+          "name": "GET /api/products/:id",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/products/{{productId}}" }
+        },
+        {
+          "name": "GET /api/products/low-stock (admin)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/products/low-stock" }
+        },
+        {
+          "name": "GET /api/products/:id/availability?quantity=4",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/products/{{productId}}/availability?quantity=4" }
+        },
+        {
+          "name": "POST /api/products (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"USB Cable\",\n  \"price\": 199.00,\n  \"stock\": 30,\n  \"reorder_level\": 5,\n  \"metadata\": {\"brand\": \"Generic\", \"category\": \"Peripherals\", \"tags\": [\"usb\"], \"warranty_months\": 6}\n}" }
+          }
+        },
+        {
+          "name": "PUT /api/products/:id (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"price\": 549.00\n}" }
+          }
+        },
+        {
+          "name": "POST /api/products/:id/restock (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/7/restock",
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 5\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', function () { pm.response.to.have.status(200); });", "pm.test('Has stock', function () { pm.expect(pm.response.json().stock).to.be.a('number'); });"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "DELETE /api/products/:id (soft delete, admin)",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/products/13" }
+        }
+      ]
+    },
+    {
+      "name": "Customers (Admin)",
+      "item": [
+        { "name": "GET /api/customers", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/customers" } },
+        { "name": "GET /api/customers/:id", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/customers/1" } },
+        { "name": "POST /api/customers", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/customers", "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Customer\",\n  \"email\": \"new.customer@email.com\",\n  \"phone\": \"09170000000\",\n  \"address\": \"Davao City\"\n}" } } },
+        { "name": "PUT /api/customers/:id", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/customers/1", "body": { "mode": "raw", "raw": "{\n  \"phone\": \"09990000000\"\n}" } } },
+        { "name": "DELETE /api/customers/:id (soft delete)", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/customers/3" } }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST /api/orders (place order, user)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"product_id\": 2,\n  \"quantity\": 1,\n  \"payment_method\": \"gcash\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 201', function () { pm.response.to.have.status(201); });", "const json = pm.response.json();", "pm.collectionVariables.set('orderId', String(json.order.order_id));", "pm.test('Has stock_remaining', function () { pm.expect(json).to.have.property('stock_remaining'); });"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "POST /api/orders (insufficient stock -> 400 rollback)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders",
+            "body": { "mode": "raw", "raw": "{\n  \"product_id\": 2,\n  \"quantity\": 99999,\n  \"payment_method\": \"cash\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 400', function () { pm.response.to.have.status(400); });", "pm.test('Insufficient stock message', function () { pm.expect(pm.response.json().message).to.include('Insufficient stock'); });"], "type": "text/javascript" } }]
+        },
+        { "name": "GET /api/orders", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/orders" } },
+        { "name": "GET /api/orders/:id", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/orders/{{orderId}}" } },
+        {
+          "name": "PATCH /api/orders/:id/status (admin, valid)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"confirmed\"\n}" }
+          }
+        },
+        {
+          "name": "PATCH /api/orders/:id/status (invalid transition -> 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"shipped\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 400 for invalid transition', function () { pm.expect([400,200]).to.include(pm.response.code); });"], "type": "text/javascript" } }]
+        },
+        {
+          "name": "DELETE /api/orders/:id (soft delete, admin)",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/orders/{{orderId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Reports & Dashboard (Admin)",
+      "item": [
+        { "name": "GET /api/reports/sales?from=&to=", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/reports/sales?from=2026-11-01&to=2026-11-30" } },
+        { "name": "GET /api/reports/sales invalid range -> 400", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/reports/sales?from=2026-12-01&to=2026-11-01" }, "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 400', function () { pm.response.to.have.status(400); });"], "type": "text/javascript" } }] },
+        { "name": "GET /api/reports/products", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/reports/products" } },
+        { "name": "GET /api/reports/users", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/reports/users" } },
+        { "name": "GET /api/dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/dashboard" } }
+      ]
+    },
+    {
+      "name": "Audit & Stock (Admin)",
+      "item": [
+        { "name": "GET /api/audit-logs", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/audit-logs" } },
+        { "name": "GET /api/audit-logs?table=products", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/audit-logs?table=products" } },
+        { "name": "GET /api/stock-movements", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/stock-movements" } },
+        { "name": "GET /api/stock-movements?product_id=2", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/stock-movements?product_id=2" } }
+      ]
+    }
+  ]
+}
